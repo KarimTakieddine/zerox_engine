@@ -156,7 +156,9 @@ namespace ZeroX
             LOG_INFO << "Successfully intialized game library. Monitoring file updates";
         }
 
-        if (!gameLibrary->getFunctions().loadLevel(&gameContext, &gameAllocator, 0))
+        uint64_t entitySectionOffset = gameLibrary->getFunctions().loadLevel(&gameContext, &gameAllocator, 0);
+
+        if (entitySectionOffset == 0)
         {
             LOG_WARN << "Failed to load level at index 0";
         }
@@ -243,11 +245,9 @@ namespace ZeroX
                 time.smoothDeltaTime    = ( frameDeltaTime * alpha ) + ( time.smoothDeltaTime * (1.0 - alpha) );
             */
             gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
-           
-            const RenderDescriptor renderDescriptor = gameLibrary->getFunctions().initRenderDescriptor(&gameAllocator);
 
             CommandBufferBuilder bufferBuilder;
-            bufferBuilder.processRenderDescriptor(reinterpret_cast<const std::byte*>(gameAllocator.peek()), graphicsMemoryMap, renderDescriptor);
+            bufferBuilder.processRenderDescriptors(&gameAllocator, entitySectionOffset, graphicsMemoryMap);
 
             while (!m_renderCommandPool->push(bufferBuilder.getBuffer()))
             {

@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include <zerox_entity_section.h>
+#include <zerox_memory_header.hpp>
 #include <zerox_render_entity.h>
 
 #include <renderer.hpp>
@@ -18,13 +19,39 @@ namespace ZeroX
 		m_buffer.commands.clear();
 	}
 
-	void CommandBufferBuilder::processRenderDescriptor(const std::byte* gameMemory, const MemoryMap& map, const RenderDescriptor& descriptor)
+	void CommandBufferBuilder::processRenderDescriptors(const BumpAllocator<16>* allocator, uint64_t offset, const MemoryMap& map)
 	{
 		reset();
 
-		for (uint64_t i = 0; i < descriptor.entitySectionCount; ++i)
+		std::byte* start = reinterpret_cast<std::byte*>(allocator->peek());
+
+		const auto* memoryHeader = reinterpret_cast<const ZeroXBridge::MemoryHeader*>(start + offset);
+
+		while (true)
 		{
-			processEntitySection(gameMemory, map, *( descriptor.entitySections + i ), i);
+			offset += sizeof(ZeroXBridge::MemoryHeader);
+
+			switch (memoryHeader->type)
+			{
+			case ZeroXBridge::MemoryType::ENTITY_SECTION:
+				for (uint64_t i = 0; i < memoryHeader->count; ++i)
+				{
+					processEntitySection(start, map, *reinterpret_cast<ZeroXBridge::EntitySection*>(start + offset), i);
+
+					offset += memoryHeader->size;
+				}
+				break;
+			default:
+				offset += static_cast<uint64_t>(memoryHeader->count * memoryHeader->size);
+				break;
+			}
+
+			if (offset == allocator->getLiveSizeInBytes())
+			{
+				break;
+			}
+
+			memoryHeader = reinterpret_cast<const ZeroXBridge::MemoryHeader*>(start + offset);
 		}
 	}
 

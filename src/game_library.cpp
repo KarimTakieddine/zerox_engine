@@ -22,8 +22,7 @@ namespace ZeroX
             .setEngineFunctions     = (GameLibraryFunctions::SetEngineFunctionsProc)platform::loadLibraryFunction(m_handle, "setEngineFunctions"),
             .initGame               = (GameLibraryFunctions::GameInitFunc)platform::loadLibraryFunction(m_handle, "initializeGame"),
             .loadLevel              = (GameLibraryFunctions::GameLoadLevelFunc)platform::loadLibraryFunction(m_handle, "loadLevel"),
-            .updateGame             = (GameLibraryFunctions::GameUpdateFunc)platform::loadLibraryFunction(m_handle, "updateGame"),
-            .initRenderDescriptor   = (GameLibraryFunctions::RenderDescriptorFunc)platform::loadLibraryFunction(m_handle, "initializeRenderDescriptor")
+            .updateGame             = (GameLibraryFunctions::GameUpdateFunc)platform::loadLibraryFunction(m_handle, "updateGame")
         };
 
         return isValid();
@@ -45,8 +44,7 @@ namespace ZeroX
             m_functions.setEngineFunctions &&
             m_functions.initGame &&
             m_functions.loadLevel &&
-            m_functions.updateGame &&
-            m_functions.initRenderDescriptor;
+            m_functions.updateGame;
     }
 
     const GameLibraryFunctions& GameLibrary::getFunctions() const

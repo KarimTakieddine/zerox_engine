@@ -8,7 +8,6 @@
 #include <platform.h>
 
 #include <zerox_game_context.h>
-#include <zerox_render_descriptor.h>
 
 #if defined(_WIN32) || defined(_WIN64)
     #define ZEROX_CDECL __cdecl
@@ -20,8 +19,6 @@ namespace ZeroXBridge { struct EngineFunctions; }
 
 namespace ZeroX
 {
-    using ZeroXBridge::RenderDescriptor;
-
     constexpr size_t GAME_MEMORY_ALIGNMENT = 16;
 
     using GameAllocator = BumpAllocator<GAME_MEMORY_ALIGNMENT>;
@@ -31,15 +28,13 @@ namespace ZeroX
     public:
         typedef void(ZEROX_CDECL* SetEngineFunctionsProc)(const ZeroXBridge::EngineFunctions*);
         typedef ZeroXBridge::GameContext(ZEROX_CDECL* GameInitFunc)(GameAllocator*, const ZeroXBridge::EngineFunctions*);
-        typedef bool(ZEROX_CDECL* GameLoadLevelFunc)(const ZeroXBridge::GameContext*, GameAllocator*, size_t);
+        typedef uint64_t(ZEROX_CDECL* GameLoadLevelFunc)(const ZeroXBridge::GameContext*, GameAllocator*, size_t);
         typedef bool(ZEROX_CDECL* GameUpdateFunc)(GameAllocator*, double);
-        typedef RenderDescriptor(ZEROX_CDECL* RenderDescriptorFunc)(const GameAllocator*);
 
         SetEngineFunctionsProc setEngineFunctions   { nullptr };
         GameInitFunc initGame                       { nullptr };
         GameLoadLevelFunc loadLevel                 { nullptr };
         GameUpdateFunc updateGame                   { nullptr };
-        RenderDescriptorFunc initRenderDescriptor   { nullptr };
     };
 
     class GameLibrary

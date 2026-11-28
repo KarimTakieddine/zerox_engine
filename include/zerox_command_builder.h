@@ -1,7 +1,6 @@
 #pragma once
 
 #include <zerox_entity_section.h>
-#include <zerox_render_descriptor.h>
 
 #include "zerox_command_buffer.h"
 #include "zerox_memory_map.h"
@@ -9,13 +8,14 @@
 namespace ZeroX
 {
 	using ZeroXBridge::EntitySection;
-	using ZeroXBridge::RenderDescriptor;
 
 	class CommandBufferBuilder
 	{
 	public:
 		void reset();
-		void processRenderDescriptor(const std::byte* gameMemory, const MemoryMap& map, const RenderDescriptor& descriptor);
+
+		// TODO(Karim): Need to change type to engine allocator!
+		void processRenderDescriptors(const BumpAllocator<16>* allocator, uint64_t offset, const MemoryMap& map);
 
 		const CommandBuffer& getBuffer() const;
 
