@@ -5,7 +5,7 @@
 
 #include <opengl_allocator.h>
 #include <render_buffer.h>
-#include <renderer.hpp>
+#include <renderer.h>
 
 #include <zerox_engine_functions.h>
 #include <zerox_audio.h>
@@ -18,6 +18,7 @@
 #include "zerox_engine_runtime.h"
 #include "zerox_glfw_window.h"
 #include "zerox_memory_map.h"
+#include "zerox_mesh.h"
 #include "zerox_miniaudio_player.h"
 #include "zerox_time.h"
 
@@ -458,6 +459,23 @@ namespace ZeroX
             << GLAD_VERSION_MAJOR(openGLVersion) << "."
             << GLAD_VERSION_MINOR(openGLVersion);
 
+        renderer::Allocator renderAllocator;
+        renderAllocator.allocate(4096);
+
+        renderer::allocateApiMemory(&renderAllocator, 5, 2, 2);
+        usize graphicsMemoryOffset{ 0 };
+        renderer::ApiMemory apiMemory = renderer::readApiMemory(&renderAllocator, &graphicsMemoryOffset);
+        renderer::initializeApiMemory(apiMemory);
+        const usize meshBufferOffset = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
+        renderer::allocateMeshBuffers(&renderAllocator, 2, apiMemory);
+
+        auto quadMesh       = renderer::getMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset });
+        auto colliderMesh   = renderer::getMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset });
+
+        auto quadMeshLive       = renderer::getLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
+        auto colliderMeshLive   = renderer::getLiveMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset }, { .index = 1, .offset = meshBufferOffset });
+
+/*
 #ifdef _WIN32
         glfwSwapInterval(0);
 
@@ -785,7 +803,7 @@ namespace ZeroX
         renderer::destroyRenderBuffer(&renderBuffer);
 
         ReleaseDC(nativeWindowHandle, hdc);
-#endif
+#endif */
     }
 
     void EngineRuntime::processAudio(IAudioPlayer* player, CommandPool* commandPool)
