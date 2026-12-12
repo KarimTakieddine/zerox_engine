@@ -478,35 +478,61 @@ namespace ZeroX
         //
 
         auto loadFile = [](const char* path) -> std::vector<char> {
-            std::vector<char> result;
+            std::vector<char> contents;
 
             const usize fileSize = platform::getFileSize(path);
+
             if (fileSize == 0)
             {
-                return result;
+                return contents;
             }
 
-            result.resize(fileSize + 1);
+            contents.resize(fileSize + 1);
 
-            platform::readFile(path, result.data(), fileSize);
+            platform::readFile(path, contents.data(), fileSize);
 
-            return result;
+            return contents;
         };
 
-        std::vector<std::vector<char>> shaderSources = {
-            loadFile("./shaders/unlit_color/vertex.slh"),
-            loadFile("./shaders/unlit_color/fragment.slh"),
-            loadFile("./shaders/background/vertex.slh"),
-            loadFile("./shaders/background/fragment.slh"),
-            loadFile("./shaders/sprite/vertex.slh"),
-            loadFile("./shaders/sprite/fragment.slh"),
-            loadFile("./shaders/tiled_sprite/vertex.slh"),
-            loadFile("./shaders/tiled_sprite/fragment.slh"),
-            loadFile("./shaders/collider/vertex.slh"),
-            loadFile("./shaders/collider/fragment.slh")
+        std::vector<std::future<std::vector<char>>> loadTasks;
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/unlit_color/vertex.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/unlit_color/fragment.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/background/vertex.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/background/fragment.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/sprite/vertex.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/sprite/fragment.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/tiled_sprite/vertex.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/tiled_sprite/fragment.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/collider/vertex.slh"));
+        loadTasks.push_back(std::async(std::launch::async, loadFile, "./shaders/collider/fragment.slh"));
+
+        auto buildShader = [](renderer::ShaderType type, const char* source) -> u32 {
+            u32 shader = renderer::createShader(type);
+
+            renderer::loadShader(shader, source);
+
+            return shader;
         };
 
+        std::vector<u32> shaders;
+        shaders.reserve(loadTasks.size());
+        shaders.push_back(buildShader(renderer::ShaderType::VERTEX, loadTasks[0].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::FRAGMENT, loadTasks[1].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::VERTEX, loadTasks[2].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::FRAGMENT, loadTasks[3].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::VERTEX, loadTasks[4].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::FRAGMENT, loadTasks[5].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::VERTEX, loadTasks[6].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::FRAGMENT, loadTasks[7].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::VERTEX, loadTasks[8].get().data()));
+        shaders.push_back(buildShader(renderer::ShaderType::FRAGMENT, loadTasks[9].get().data()));
 
+
+
+        for (auto shaderIt = shaders.crbegin(); shaderIt != shaders.crend(); ++shaderIt)
+        {
+            renderer::freeShader(*shaderIt);
+        }
 
         renderer::freeApiMemory(apiMemory);
 
