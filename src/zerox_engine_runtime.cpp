@@ -469,10 +469,46 @@ namespace ZeroX
         const usize meshBufferOffset = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
         renderer::allocateMeshBuffers(&renderAllocator, 2, apiMemory);
 
+        // Order-independent
         auto quadMeshLive       = renderer::getConstLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
         auto colliderMeshLive   = renderer::getConstLiveMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset }, { .index = 1, .offset = meshBufferOffset });
 
-        
+        renderer::uploadLiveMesh(quadMeshLive);
+        renderer::uploadLiveMesh(colliderMeshLive);
+        //
+
+        auto loadFile = [](const char* path) -> std::vector<char> {
+            std::vector<char> result;
+
+            const usize fileSize = platform::getFileSize(path);
+            if (fileSize == 0)
+            {
+                return result;
+            }
+
+            result.resize(fileSize + 1);
+
+            platform::readFile(path, result.data(), fileSize);
+
+            return result;
+        };
+
+        std::vector<std::vector<char>> shaderSources = {
+            loadFile("./shaders/unlit_color/vertex.slh"),
+            loadFile("./shaders/unlit_color/fragment.slh"),
+            loadFile("./shaders/background/vertex.slh"),
+            loadFile("./shaders/background/fragment.slh"),
+            loadFile("./shaders/sprite/vertex.slh"),
+            loadFile("./shaders/sprite/fragment.slh"),
+            loadFile("./shaders/tiled_sprite/vertex.slh"),
+            loadFile("./shaders/tiled_sprite/fragment.slh"),
+            loadFile("./shaders/collider/vertex.slh"),
+            loadFile("./shaders/collider/fragment.slh")
+        };
+
+
+
+        renderer::freeApiMemory(apiMemory);
 
 /*
 #ifdef _WIN32
