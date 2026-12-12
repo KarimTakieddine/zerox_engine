@@ -469,11 +469,10 @@ namespace ZeroX
         const usize meshBufferOffset = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
         renderer::allocateMeshBuffers(&renderAllocator, 2, apiMemory);
 
-        auto quadMesh       = renderer::getMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset });
-        auto colliderMesh   = renderer::getMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset });
+        auto quadMeshLive       = renderer::getConstLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
+        auto colliderMeshLive   = renderer::getConstLiveMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset }, { .index = 1, .offset = meshBufferOffset });
 
-        auto quadMeshLive       = renderer::getLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
-        auto colliderMeshLive   = renderer::getLiveMesh(&renderAllocator, { .index = 1, .offset = graphicsMemoryOffset }, { .index = 1, .offset = meshBufferOffset });
+        
 
 /*
 #ifdef _WIN32
