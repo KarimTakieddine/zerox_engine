@@ -5,7 +5,6 @@
 
 #include <opengl_allocator.h>
 #include <render_buffer.h>
-#include <renderer.h>
 
 #include <zerox_engine_functions.h>
 #include <zerox_audio.h>
@@ -20,6 +19,7 @@
 #include "zerox_memory_map.h"
 #include "zerox_mesh.h"
 #include "zerox_miniaudio_player.h"
+#include "zerox_shader_loader.h"
 #include "zerox_time.h"
 
 #ifdef _WIN32
@@ -476,6 +476,48 @@ namespace ZeroX
         renderer::uploadLiveMesh(quadMeshLive, renderer::DrawType::STATIC);
         renderer::uploadLiveMesh(colliderMeshLive, renderer::DrawType::STATIC);
         //
+
+        std::vector<u32> shaders = loadShaders(
+            {
+                { .path = "./shaders/unlit_color/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/unlit_color/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
+                { .path = "./shaders/background/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/background/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
+                { .path = "./shaders/sprite/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/sprite/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
+                { .path = "./shaders/tiled_sprite/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/tiled_sprite/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
+                { .path = "./shaders/collider/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/collider/fragment.slh", .type = renderer::ShaderType::FRAGMENT }
+            }
+        );
+
+        renderer::allocateShaders(&renderAllocator, shaders.data(), shaders.size());
+
+        std::vector<u32> programs;
+        programs.reserve(5);
+        for (usize i = 0; i < 5; ++i)
+        {
+            u32 program = renderer::createShaderProgram();
+
+            renderer::attachShader(program, shaders.at(2 * i));
+            renderer::attachShader(program, shaders.at(2 * i + 1));
+            renderer::link(program);
+
+            programs.push_back(program);
+        }
+
+
+
+        for (u32 program : programs)
+        {
+            renderer::freeShaderProgram(program);
+        }
+
+        for (u32 shader : shaders)
+        {
+            renderer::freeShader(shader);
+        }
 
         renderer::freeApiMemory(toConst(apiMemory));
 

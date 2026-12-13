@@ -37,6 +37,7 @@ list(APPEND SOURCES
     ${SRC_DIR}/zerox_command_pool.cpp
     ${SRC_DIR}/zerox_engine_context.cpp
     ${SRC_DIR}/zerox_memory_map.cpp
+    ${SRC_DIR}/zerox_shader_loader.cpp
     ${MINIAUDIO_DIR}/miniaudio.c
     ${CMAKE_CURRENT_SOURCE_DIR}/zerox_engine.cpp)
 
