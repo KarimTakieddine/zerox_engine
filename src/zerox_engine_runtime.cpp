@@ -507,20 +507,15 @@ namespace ZeroX
             programs.push_back(program);
         }
 
-        const usize shaderVariableOffset = shaderProgramOffset + renderer::allocateShaderPrograms(&renderAllocator, programs.data(), programs.size());
-
-        auto p = renderer::getShaderProgram(&renderAllocator, { .index = 2, .offset = shaderProgramOffset });
+        usize shaderVariableOffset = shaderProgramOffset + renderer::allocateShaderPrograms(&renderAllocator, programs.data(), programs.size());
 
         for (u32 program : programs)
         {
             renderer::allocateShaderVariables(&renderAllocator, program);
+            renderer::initializeShaderVariables(&renderAllocator, program, &shaderVariableOffset);
         }
 
-        usize variableOffset{ shaderVariableOffset };
-        for (u32 program : programs)
-        {
-            renderer::initializeShaderVariables(&renderAllocator, program, &variableOffset);
-        }
+
 
         for (u32 program : programs)
         {
