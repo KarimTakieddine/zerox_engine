@@ -466,8 +466,8 @@ namespace ZeroX
         usize graphicsMemoryOffset{ 0 };
         renderer::MutableApiMemory apiMemory = renderer::readApiMemory(&renderAllocator, &graphicsMemoryOffset);
         renderer::initializeApiMemory(apiMemory);
-        const usize meshBufferOffset = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
-        renderer::allocateMeshBuffers(&renderAllocator, 2, toConst(apiMemory));
+        const usize meshBufferOffset    = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
+        const usize shaderOffset        = meshBufferOffset + renderer::allocateMeshBuffers(&renderAllocator, 2, toConst(apiMemory));
 
         // Order-independent
         auto quadMeshLive       = renderer::getConstLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
@@ -492,7 +492,7 @@ namespace ZeroX
             }
         );
 
-        renderer::allocateShaders(&renderAllocator, shaders.data(), shaders.size());
+        const usize shaderProgramOffset = shaderOffset + renderer::allocateShaders(&renderAllocator, shaders.data(), shaders.size());
 
         std::vector<u32> programs;
         programs.reserve(5);
@@ -507,7 +507,20 @@ namespace ZeroX
             programs.push_back(program);
         }
 
+        const usize shaderVariableOffset = shaderProgramOffset + renderer::allocateShaderPrograms(&renderAllocator, programs.data(), programs.size());
 
+        auto p = renderer::getShaderProgram(&renderAllocator, { .index = 2, .offset = shaderProgramOffset });
+
+        for (u32 program : programs)
+        {
+            renderer::allocateShaderVariables(&renderAllocator, program);
+        }
+
+        usize variableOffset{ shaderVariableOffset };
+        for (u32 program : programs)
+        {
+            renderer::initializeShaderVariables(&renderAllocator, program, &variableOffset);
+        }
 
         for (u32 program : programs)
         {
