@@ -1,7 +1,7 @@
 #include <cstring>
 
 #include <zerox_entity_section.h>
-#include <zerox_memory_header.hpp>
+#include <zerox_memory_header.h>
 #include <zerox_render_entity.h>
 
 #include <renderer.hpp>
