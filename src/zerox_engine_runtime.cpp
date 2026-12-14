@@ -515,7 +515,9 @@ namespace ZeroX
             renderer::initializeShaderVariables(&renderAllocator, program, &shaderVariableOffset);
         }
 
-
+        renderer::Camera camera = {
+            .view = 
+        };
 
         for (u32 program : programs)
         {
