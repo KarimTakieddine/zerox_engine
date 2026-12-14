@@ -1,5 +1,7 @@
 #pragma once
 
+#include <bump_allocator.hpp>
+
 #include <zerox_entity_section.h>
 
 #include "zerox_command_buffer.h"

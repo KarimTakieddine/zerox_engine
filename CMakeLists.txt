@@ -32,7 +32,6 @@ list(APPEND SOURCES
     ${SRC_DIR}/zerox_engine_input_glfw.cpp
     ${SRC_DIR}/config/zerox_config_loader.cpp
     ${SRC_DIR}/config/zerox_config_parser.cpp
-    ${SRC_DIR}/config/zerox_graphics_config.cpp
     ${SRC_DIR}/zerox_command_builder.cpp
     ${SRC_DIR}/zerox_command_pool.cpp
     ${SRC_DIR}/zerox_engine_context.cpp

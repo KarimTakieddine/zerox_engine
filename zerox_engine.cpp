@@ -1,10 +1,6 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
-#include <renderer.hpp>
-#include <mesh.hpp>
-#include <shader.h>
-
 #include "config/zerox_config_parser.h"
 #include "game_library_watcher.h"
 #include "zerox_engine_logger.h"

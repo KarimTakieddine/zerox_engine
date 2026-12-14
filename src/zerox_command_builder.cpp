@@ -4,7 +4,7 @@
 #include <zerox_memory_header.h>
 #include <zerox_render_entity.h>
 
-#include <renderer.hpp>
+#include <render_command_types.h>
 
 #include "zerox_command_builder.h"
 

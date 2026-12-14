@@ -1,7 +1,5 @@
 #include <stdexcept>
 
-#include <shader.h>
-
 #include "config/zerox_config_loader.h"
 #include "config/zerox_config_parser.h"
 
@@ -69,77 +67,77 @@ namespace ZeroX
 		);
 	}
 
-	std::future<std::pair<GraphicsConfig, MemoryMap>> loadGraphicsConfig()
-	{
-		return std::async(
-			std::launch::async, []() -> std::pair<GraphicsConfig, MemoryMap> {
+	//std::future<MemoryMap> loadGraphicsConfig()
+	//{
+	//	return std::async(
+	//		std::launch::async, []() -> std::pair<GraphicsConfig, MemoryMap> {
 
-				GraphicsConfig config;
+	//			GraphicsConfig config;
 
-				config.setMeshCount(1);
+	//			config.setMeshCount(1);
 
-				MeshConfig quadMesh = {
-					.vertices = {
-						{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
-						{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
-						{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
-						{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
-					},
-					.triangles = { 0, 2, 1, 0, 3, 2 }
-				};
+	//			/*MeshConfig quadMesh = {
+	//				.vertices = {
+	//					{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
+	//					{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
+	//					{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
+	//					{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
+	//				},
+	//				.triangles = { 0, 2, 1, 0, 3, 2 }
+	//			};
 
-				MeshConfig colliderMesh = {
-					.vertices = {
-						{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
-						{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
-						{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
-						{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
-					},
-					.triangles = { 0, 1, 1, 2, 2, 3, 3, 0 }
-				};
+	//			MeshConfig colliderMesh = {
+	//				.vertices = {
+	//					{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
+	//					{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
+	//					{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
+	//					{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
+	//				},
+	//				.triangles = { 0, 1, 1, 2, 2, 3, 3, 0 }
+	//			};*/
 
-				config.addMesh(quadMesh);
-				config.addMesh(colliderMesh);
+	//			/*config.addMesh(quadMesh);
+	//			config.addMesh(colliderMesh);
 
-				config.setVertexArrayCount(2);
+	//			config.setVertexArrayCount(2);
 
-				config.setCameraEye({
-					.position	= glm::vec3{ 0.0f, 0.0f, 10.0f },
-					.target		= glm::vec3{ 0.0f, 0.0f, 0.0f },
-					.up			= glm::vec3{ 0.0f, 1.0f, 0.0f }
-				});
+	//			config.setCameraEye({
+	//				.position	= glm::vec3{ 0.0f, 0.0f, 10.0f },
+	//				.target		= glm::vec3{ 0.0f, 0.0f, 0.0f },
+	//				.up			= glm::vec3{ 0.0f, 1.0f, 0.0f }
+	//			});
 
-				config.setCameraFrustum({
-					.fov        = 80.0f,
-					.aspect     = 1920.0f / 1080.0f,
-					.nearPlane  = 1.0f,
-					.farPlane   = 100.0f
-				});
+	//			config.setCameraFrustum({
+	//				.fov        = 80.0f,
+	//				.aspect     = 1920.0f / 1080.0f,
+	//				.nearPlane  = 1.0f,
+	//				.farPlane   = 100.0f
+	//			});
 
-				config.setCameraUniformNames({
-					"c_projection",
-					"c_localToWorld",
-					"c_localRotation",
-					"c_view"
-				});
+	//			config.setCameraUniformNames({
+	//				"c_projection",
+	//				"c_localToWorld",
+	//				"c_localRotation",
+	//				"c_view"
+	//			});
 
-				config.setCameraUniformBuffer("CameraMatrices");
+	//			config.setCameraUniformBuffer("CameraMatrices");*/
 
-				MemoryMap memoryMap;
+	//			MemoryMap memoryMap;
 
-				memoryMap.mapMesh(0, MeshType::QUAD);
-				memoryMap.mapMesh(1, MeshType::COLLIDER);
+	//			memoryMap.mapMesh(0, MeshType::QUAD);
+	//			memoryMap.mapMesh(1, MeshType::COLLIDER);
 
-				memoryMap.mapVertexArray(0, VertexArrayType::TEXTURED_QUAD);
-				memoryMap.mapVertexArray(1, VertexArrayType::COLLIDER);
+	//			memoryMap.mapVertexArray(0, VertexArrayType::TEXTURED_QUAD);
+	//			memoryMap.mapVertexArray(1, VertexArrayType::COLLIDER);
 
-				memoryMap.mapShaderProgram(1, ShaderProgramType::BACKGROUND);
-				memoryMap.mapShaderProgram(2, ShaderProgramType::SPRITE);
-				memoryMap.mapShaderProgram(3, ShaderProgramType::TILED_SPRITE);
-				memoryMap.mapShaderProgram(4, ShaderProgramType::COLLIDER);
+	//			memoryMap.mapShaderProgram(1, ShaderProgramType::BACKGROUND);
+	//			memoryMap.mapShaderProgram(2, ShaderProgramType::SPRITE);
+	//			memoryMap.mapShaderProgram(3, ShaderProgramType::TILED_SPRITE);
+	//			memoryMap.mapShaderProgram(4, ShaderProgramType::COLLIDER);
 
-				return std::make_pair(config, memoryMap);
-			}
-		);
+	//			return std::make_pair(config, memoryMap);
+	//		}
+	//	);
 	}
-}
+//}

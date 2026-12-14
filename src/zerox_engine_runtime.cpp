@@ -5,7 +5,6 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
-#include <opengl_allocator.h>
 #include <render_buffer.h>
 
 #include <zerox_engine_functions.h>
@@ -105,7 +104,6 @@ namespace ZeroX
     {
         AsyncLoadPromise loadPromise;
 
-        auto graphicsFuture             = loadGraphicsConfig();
         auto windowFuture               = loadPromise.window.get_future();
         auto audioPlayerFuture          = loadPromise.audioPlayer.get_future();
         auto gameLibraryFuture          = loadPromise.gameLibrary.get_future();
@@ -118,11 +116,9 @@ namespace ZeroX
 
         m_renderCommandPool->allocate(64);
 
-        auto graphicsPair = graphicsFuture.get();
-
         m_rendererThread = std::thread(
             &EngineRuntime::render,
-            this, graphicsPair.first, window, m_renderCommandPool.get());
+            this, window, m_renderCommandPool.get());
 
         IAudioPlayer* audioPlayer = audioPlayerFuture.get();
         LOG_INFO << "Successfully intialized audio player. Starting audio thread...";
@@ -193,8 +189,6 @@ namespace ZeroX
 
         uint64_t frameIndex{ 0 };
 
-        const MemoryMap& graphicsMemoryMap = graphicsPair.second;
-
         GameLibraryWatcher* gameLibraryWatcher = gameLibraryWatcherFuture.get();
         uint64_t libraryChangeCounter{ 0 };
 
@@ -249,13 +243,13 @@ namespace ZeroX
             */
             gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
 
-            CommandBufferBuilder bufferBuilder;
+            /*CommandBufferBuilder bufferBuilder;
             bufferBuilder.processRenderDescriptors(&gameAllocator, entitySectionOffset, graphicsMemoryMap);
 
             while (!m_renderCommandPool->push(bufferBuilder.getBuffer()))
             {
 
-            }
+            }*/
 
             globalEngineLogger->processMessages();
 
@@ -324,7 +318,7 @@ namespace ZeroX
 
     void EngineRuntime::uploadTextures(const char* const* paths, const ZeroXBridge::Texture* textures, size_t count)
     {
-        assert(paths && textures);
+        /*assert(paths && textures);
         if (!paths || !textures)
         {
             return;
@@ -376,12 +370,12 @@ namespace ZeroX
         std::memcpy(paramData.data(), &loadedCount, sizeof(uint64_t));
         std::memcpy(paramData.data() + 2 * sizeof(uint64_t), textures, loadedCount * sizeof(ZeroXBridge::Texture));
 
-        while (!m_renderCommandPool->push({ { uploadTexturesCommand } }));
+        while (!m_renderCommandPool->push({ { uploadTexturesCommand } }));*/
     }
 
     void EngineRuntime::uploadTextureArray(const char* const* paths, size_t count, const ZeroXBridge::Texture* texture, size_t index)
     {
-        assert(paths && texture);
+        /*assert(paths && texture);
         if (!paths || !texture)
         {
             return;
@@ -442,10 +436,10 @@ namespace ZeroX
 
         std::memcpy(paramData.data() + sizeof(size_t), &loadedCount, sizeof(size_t));
 
-        while (!m_renderCommandPool->push({ { uploadTextureArrayCommand } }));
+        while (!m_renderCommandPool->push({ { uploadTextureArrayCommand } }));*/
     }
 
-    void EngineRuntime::render(const GraphicsConfig& config, IWindow* window, CommandPool* commandPool)
+    void EngineRuntime::render(IWindow* window, CommandPool* commandPool)
     {
         window->bindGraphicsContext();
 
@@ -511,12 +505,13 @@ namespace ZeroX
             programs.push_back(program);
         }
 
-        usize shaderVariableOffset = shaderProgramOffset + renderer::allocateShaderPrograms(&renderAllocator, programs.data(), programs.size());
+        const usize shaderVariablesOffset = shaderProgramOffset + renderer::allocateShaderPrograms(&renderAllocator, programs.data(), programs.size());
 
+        usize camerasOffset{ shaderVariablesOffset };
         for (u32 program : programs)
         {
             renderer::allocateShaderVariables(&renderAllocator, program);
-            renderer::initializeShaderVariables(&renderAllocator, program, &shaderVariableOffset);
+            renderer::initializeShaderVariables(&renderAllocator, program, &camerasOffset);
         }
 
         const ZeroX::IWindow::Size size = window->getSize();
@@ -534,13 +529,13 @@ namespace ZeroX
                 glm::vec3{ 0.0f, 1.0f, 0.0f })
         };
 
-        const usize uniformBufferOffset = shaderVariableOffset + renderer::allocateCameras(&renderAllocator, &camera, 1);
+        const usize uniformBufferOffset = camerasOffset + renderer::allocateCameras(&renderAllocator, &camera, 1);
 
         const char* cameraUniformNames[1] = {
             "c_PVT"
         };
 
-        renderer::allocateUniformBuffer(&renderAllocator, 1);
+        const usize entityBindingsOffset = uniformBufferOffset + renderer::allocateUniformBuffer(&renderAllocator, 1);
         const renderer::MutableUniformBuffer uniformBuffer = renderer::getUniformBuffer(&renderAllocator, { .index = 0, .offset = uniformBufferOffset });
 
         const u32 uniformBufferId = renderer::getBuffer(liveApiMemory, 4);
@@ -558,7 +553,13 @@ namespace ZeroX
             camera,
             uniformBufferId);
 
-
+        renderer::allocateEntityBindings(&renderAllocator, 4);
+        for (usize i = 0; i < 4; ++i)
+        {
+            renderer::initializeEntityBindings(
+                renderer::getProgramView(&renderAllocator, { .index = i + 1, .offset = shaderVariablesOffset }),
+                renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
+        }
 
         for (u32 program : programs)
         {

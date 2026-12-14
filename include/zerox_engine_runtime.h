@@ -2,7 +2,8 @@
 
 #include <semaphore>
 
-#include "config/zerox_graphics_config.h"
+#include <zerox_texture.h>
+
 #include "zerox_command_pool.h"
 #include "zerox_engine_context.h"
 
@@ -21,7 +22,7 @@ namespace ZeroX
         void load(const char* configPath);
 
     private:
-        void render(const GraphicsConfig& config, IWindow* window, CommandPool* commandPool);
+        void render(IWindow* window, CommandPool* commandPool);
         void processAudio(IAudioPlayer* player, CommandPool* commandPool);
         void stopRendering();
         void stopPlayingAudio();
