@@ -543,7 +543,20 @@ namespace ZeroX
         renderer::allocateUniformBuffer(&renderAllocator, 1);
         const renderer::MutableUniformBuffer uniformBuffer = renderer::getUniformBuffer(&renderAllocator, { .index = 0, .offset = uniformBufferOffset });
 
-        renderer::initializeUniformBuffer(uniformBuffer, renderer::getBuffer(liveApiMemory, 4), programs[0], "CameraUniforms", cameraUniformNames);
+        const u32 uniformBufferId = renderer::getBuffer(liveApiMemory, 4);
+
+        renderer::initializeUniformBuffer(
+            uniformBuffer,
+            uniformBufferId,
+            programs[0],
+            "CameraUniforms",
+            cameraUniformNames);
+
+        // TODO(Karim): Move this to batched render logic
+        renderer::uploadCameraUniforms(
+            renderer::toConst(uniformBuffer),
+            camera,
+            uniformBufferId);
 
 
 
