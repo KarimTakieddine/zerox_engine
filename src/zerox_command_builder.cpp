@@ -1,5 +1,7 @@
 #include <cstring>
 
+#include <renderer.h>
+
 #include <zerox_entity_section.h>
 #include <zerox_memory_header.h>
 #include <zerox_render_entity.h>
@@ -128,7 +130,7 @@ namespace ZeroX
 			return ;
 		}
 
-		renderer::AllocateBatchCommand allocateBatchCommand = {
+		/*renderer::AllocateBatchCommand allocateBatchCommand = {
 			.entityCount		= static_cast<size_t>(section.descriptorCount),
 			.drawMode			= drawMode,
 			.meshIndex			= map.getMeshIndex(meshType),
@@ -139,7 +141,7 @@ namespace ZeroX
 		EngineCommand command{ .type = CommandType::ALLOCATE_RENDER_BATCH };
 		command.paramData.resize(sizeof(renderer::AllocateBatchCommand));
 		std::memcpy(command.paramData.data(), &allocateBatchCommand, sizeof(renderer::AllocateBatchCommand));
-		m_buffer.commands.push_back(std::move(command));
+		m_buffer.commands.push_back(std::move(command));*/
 
 		section.flags &= ~EntitySectionFlags::ALLOCATE_BATCH;
 	}

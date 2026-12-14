@@ -553,13 +553,15 @@ namespace ZeroX
             camera,
             uniformBufferId);
 
-        renderer::allocateEntityBindings(&renderAllocator, 4);
+        const usize renderBatchOffset = entityBindingsOffset + renderer::allocateEntityBindings(&renderAllocator, 4);
         for (usize i = 0; i < 4; ++i)
         {
             renderer::initializeEntityBindings(
                 renderer::getProgramView(&renderAllocator, { .index = i + 1, .offset = shaderVariablesOffset }),
                 renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
         }
+
+
 
         for (u32 program : programs)
         {
