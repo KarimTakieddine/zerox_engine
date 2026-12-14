@@ -3,6 +3,8 @@
 
 #include <glad/gl.h>
 
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <opengl_allocator.h>
 #include <render_buffer.h>
 
@@ -466,8 +468,10 @@ namespace ZeroX
         usize graphicsMemoryOffset{ 0 };
         renderer::MutableApiMemory apiMemory = renderer::readApiMemory(&renderAllocator, &graphicsMemoryOffset);
         renderer::initializeApiMemory(apiMemory);
+        renderer::ConstApiMemory liveApiMemory = renderer::toConst(apiMemory);
+
         const usize meshBufferOffset    = graphicsMemoryOffset + renderer::allocateMeshes(&renderAllocator, kDefaultMeshes, DEFAULT_MESH_COUNT);
-        const usize shaderOffset        = meshBufferOffset + renderer::allocateMeshBuffers(&renderAllocator, 2, toConst(apiMemory));
+        const usize shaderOffset        = meshBufferOffset + renderer::allocateMeshBuffers(&renderAllocator, 2, liveApiMemory);
 
         // Order-independent
         auto quadMeshLive       = renderer::getConstLiveMesh(&renderAllocator, { .index = 0, .offset = graphicsMemoryOffset }, { .index = 0, .offset = meshBufferOffset });
@@ -515,9 +519,33 @@ namespace ZeroX
             renderer::initializeShaderVariables(&renderAllocator, program, &shaderVariableOffset);
         }
 
+        const ZeroX::IWindow::Size size = window->getSize();
+
         renderer::Camera camera = {
-            .view = 
+            .projection = glm::perspective(
+                glm::radians(80.0f),
+                static_cast<f32>(size.width) / size.height,
+                1.0f,
+                100.0f),
+            .transform  = glm::mat4(1.0f),
+            .view       = glm::lookAtRH(
+                glm::vec3{ 0.0f, 0.0f, 10.0f },
+                glm::vec3{ 0.0f, 0.0f, 0.0f },
+                glm::vec3{ 0.0f, 1.0f, 0.0f })
         };
+
+        const usize uniformBufferOffset = shaderVariableOffset + renderer::allocateCameras(&renderAllocator, &camera, 1);
+
+        const char* cameraUniformNames[1] = {
+            "c_PVT"
+        };
+
+        renderer::allocateUniformBuffer(&renderAllocator, 1);
+        const renderer::MutableUniformBuffer uniformBuffer = renderer::getUniformBuffer(&renderAllocator, { .index = 0, .offset = uniformBufferOffset });
+
+        renderer::initializeUniformBuffer(uniformBuffer, renderer::getBuffer(liveApiMemory, 4), programs[0], "CameraUniforms", cameraUniformNames);
+
+
 
         for (u32 program : programs)
         {
@@ -529,7 +557,7 @@ namespace ZeroX
             renderer::freeShader(shader);
         }
 
-        renderer::freeApiMemory(toConst(apiMemory));
+        renderer::freeApiMemory(liveApiMemory);
 
 /*
 #ifdef _WIN32
