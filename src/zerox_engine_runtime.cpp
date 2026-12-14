@@ -561,7 +561,7 @@ namespace ZeroX
                 renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
         }
 
-
+        usize liveBatchCount{ 0 };
 
         for (u32 program : programs)
         {
