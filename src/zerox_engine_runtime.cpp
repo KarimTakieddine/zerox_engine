@@ -635,13 +635,24 @@ namespace ZeroX
                 }
             }
 
+            const glm::vec2 worldDimensions = renderer::getViewportWorldDimensions(
+                &camera,
+                1.0f,
+                10.0f,
+                static_cast<f32>(windowSize.width) / windowSize.height);
+            
+            const glm::vec2 pixelsPerUnit = {
+                static_cast<f32>(windowSize.width) / worldDimensions.x,
+                static_cast<f32>(windowSize.height) / worldDimensions.y
+            };
+
 #ifdef _WIN32
             wglDXLockObjectsNV(interopLayer.getWGLDXDevice(), 1, &interopLayer.getWGLSharedTexture());
             glBindFramebuffer(GL_FRAMEBUFFER, renderBuffer.frameBuffer);
 #endif
             renderer::clearFrameBuffer();
             renderer::uploadCameraUniforms(toConst(uniformBuffer), camera, uniformBufferId);
-            renderer::renderBatches(&renderAllocator, renderBatchOffset, entityBindingsOffset);
+            renderer::renderBatches(&renderAllocator, pixelsPerUnit, renderBatchOffset, entityBindingsOffset);
 
 #ifdef _WIN32
             // TODO(Karim): Explicit glFlush() call here?
