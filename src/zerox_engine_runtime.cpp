@@ -520,7 +520,7 @@ namespace ZeroX
                     {
                     case CommandType::UPLOAD_TEXTURE:
                     {
-                        /*const std::byte* commandData = command.paramData.data();
+                        const std::byte* commandData = command.paramData.data();
 
                         std::string relativePath(reinterpret_cast<const char*>(commandData));
 
@@ -550,7 +550,7 @@ namespace ZeroX
                             {
 
                             }
-                        }*/
+                        }
 
                         break;
                     }
