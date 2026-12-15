@@ -490,6 +490,40 @@ namespace ZeroX
 
         while (m_runRenderer.load(std::memory_order_acquire))
         {
+            if (m_resizeRequested.load(std::memory_order_acquire))
+            {
+                const UINT newWidth     = m_resizeWidth.load(std::memory_order_acquire);
+                const UINT newHeight    = m_resizeHeight.load(std::memory_order_acquire);
+
+                interopLayer.release();
+                renderer::freeRenderBuffer(&renderBuffer);
+
+                d3d11Device->resizeBuffers(newWidth, newHeight);
+
+                renderer::initializeRenderBuffer(&renderBuffer);
+                renderer::setTextureParameters(
+                    renderBuffer.texture,
+                    GL_TEXTURE_2D,
+                    renderTexture.wrapModeS,
+                    renderTexture.wrapModeT,
+                    renderTexture.minFilter,
+                    renderTexture.magFilter,
+                    true);
+
+                interopLayer.initialize(renderBuffer, d3d11Device->getDevice().Get(), d3d11Device->getClientSurface().Get());
+                renderer::bindRenderBuffer(&renderBuffer);
+
+                glViewport(0, 0, static_cast<int>(newWidth), static_cast<int>(newHeight));
+
+                camera.projection = glm::perspective(
+                    glm::radians(80.0f),
+                    static_cast<f32>(newWidth) / newHeight,
+                    1.0f,
+                    100.0f);
+
+                m_resizeRequested.store(false, std::memory_order_release);
+            }
+
             CommandBuffer commandBuffer;
             if (m_renderCommandPool->pop(commandBuffer))
             {
