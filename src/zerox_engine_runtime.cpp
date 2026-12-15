@@ -21,6 +21,7 @@
 #include "zerox_mesh.h"
 #include "zerox_miniaudio_player.h"
 #include "zerox_shader_loader.h"
+#include "zerox_texture_loader.h"
 #include "zerox_time.h"
 
 #ifdef _WIN32
@@ -463,6 +464,42 @@ namespace ZeroX
                 {
                     switch (command.type)
                     {
+                    case CommandType::UPLOAD_TEXTURE:
+                    {
+                        const std::byte* commandData = command.paramData.data();
+
+                        std::string relativePath(reinterpret_cast<const char*>(commandData));
+
+                        const usize textureIndex            = *reinterpret_cast<const char*>(commandData + relativePath.size() + 1);
+                        const ZeroXBridge::Texture* texture = reinterpret_cast<const ZeroXBridge::Texture*>(commandData + relativePath.size() + 1 + sizeof(usize));
+
+                        auto imageFuture = loadTexture(
+                            relativePath,
+                            m_context->getGameLibrary()->getWorkingDirectory(),
+                            *texture);
+
+                        const auto& textures = liveApiMemory.textures;
+
+                        if (textureIndex < textures.size())
+                        {
+                            try
+                            {
+                                auto image = imageFuture.get();
+
+                                renderer::uploadTexture(
+                                    static_cast<u32>(GL_TEXTURE_2D),
+                                    textures.data()[textureIndex],
+                                    *texture,
+                                    reinterpret_cast<const u8*>(image->getData()));
+                            }
+                            catch (const std::exception& e)
+                            {
+
+                            }
+                        }
+
+                        break;
+                    }
                     case CommandType::ALLOCATE_RENDER_BATCH:
                         // TODO(Karim)
                         break;
@@ -485,6 +522,8 @@ namespace ZeroX
             }
 
             renderer::clearFrameBuffer();
+            renderer::uploadCameraUniforms(toConst(uniformBuffer), camera, uniformBufferId);
+            renderer::renderBatches(&renderAllocator, renderBatchOffset, entityBindingsOffset);
         }
 
         // TODO(Karim): Clear render batch memory ( getliveSize - renderBatchOffset )
