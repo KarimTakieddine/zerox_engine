@@ -194,68 +194,56 @@ namespace ZeroX
         {
             window->processEvents();
 
+            updateInput(gameContext.input);
+
+            const uint64_t changeCounter = gameLibraryWatcher->getChangeCounter();
+            if (changeCounter != libraryChangeCounter)
+            {
+                const platform::FileWriteEvent& fileWriteEvent = gameLibraryWatcher->getFileWriteEvent();
+
+                if (!::reloadGameLibrary(gameLibrary, fileWriteEvent.parentDirectory.c_str(), fileWriteEvent.targetFilename.c_str(), changeCounter))
+                {
+                    LOG_WARN << "Failed to reload game library. Change count is: " << changeCounter;
+                }
+                else
+                {
+                    LOG_INFO << "Successfully re-loaded game library. Change count is: " << changeCounter;
+
+                    gameLibrary->getFunctions().setEngineFunctions(&engineFunctions);
+                }
+
+                libraryChangeCounter = changeCounter;
+            }
+
+            if (!gameLibrary->isLoaded() || !gameLibrary->isValid())
+            {
+                globalEngineLogger->processMessages();
+                continue;
+            }
+
+            const uint64_t renderFrameIndex = m_renderFrameIndex.load(std::memory_order_acquire);
+
+            const uint64_t maxQueuedFrames = 4; // TODO(Karim): Find a way to configure this
+            if (frameIndex >= maxQueuedFrames)
+            {
+                int64_t difference = frameIndex - renderFrameIndex;
+
+                if (difference >= maxQueuedFrames)
+                {
+                    m_renderFrameIndex.wait(renderFrameIndex);
+                }
+            }
+
+            const double frameDeltaTime = m_frameDeltaTime.load(std::memory_order_acquire);
+            /*
+                const double alpha      = 2.0 / 61;
+                time.smoothDeltaTime    = ( frameDeltaTime * alpha ) + ( time.smoothDeltaTime * (1.0 - alpha) );
+            */
+            gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
+
             globalEngineLogger->processMessages();
 
-            //window->processEvents();
-
-            //updateInput(gameContext.input);
-
-            //const uint64_t changeCounter = gameLibraryWatcher->getChangeCounter();
-            //if (changeCounter != libraryChangeCounter)
-            //{
-            //    const platform::FileWriteEvent& fileWriteEvent = gameLibraryWatcher->getFileWriteEvent();
-
-            //    if (!::reloadGameLibrary(gameLibrary, fileWriteEvent.parentDirectory.c_str(), fileWriteEvent.targetFilename.c_str(), changeCounter))
-            //    {
-            //        LOG_WARN << "Failed to reload game library. Change count is: " << changeCounter;
-            //    }
-            //    else
-            //    {
-            //        LOG_INFO << "Successfully re-loaded game library. Change count is: " << changeCounter;
-
-            //        gameLibrary->getFunctions().setEngineFunctions(&engineFunctions);
-            //    }
-
-            //    libraryChangeCounter = changeCounter;
-            //}
-
-            //if (!gameLibrary->isLoaded() || !gameLibrary->isValid())
-            //{
-            //    globalEngineLogger->processMessages();
-            //    continue;
-            //}
-
-            //const uint64_t renderFrameIndex = m_renderFrameIndex.load(std::memory_order_acquire);
-
-            //const uint64_t maxQueuedFrames = 4; // TODO(Karim): Find a way to configure this
-            //if (frameIndex >= maxQueuedFrames)
-            //{
-            //    int64_t difference = frameIndex - renderFrameIndex;
-
-            //    if (difference >= maxQueuedFrames)
-            //    {
-            //        m_renderFrameIndex.wait(renderFrameIndex);
-            //    }
-            //}
-
-            //const double frameDeltaTime = m_frameDeltaTime.load(std::memory_order_acquire);
-            ///*
-            //    const double alpha      = 2.0 / 61;
-            //    time.smoothDeltaTime    = ( frameDeltaTime * alpha ) + ( time.smoothDeltaTime * (1.0 - alpha) );
-            //*/
-            //gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
-
-            ///*CommandBufferBuilder bufferBuilder;
-            //bufferBuilder.processRenderDescriptors(&gameAllocator, entitySectionOffset, graphicsMemoryMap);
-
-            //while (!m_renderCommandPool->push(bufferBuilder.getBuffer()))
-            //{
-
-            //}*/
-
-            //globalEngineLogger->processMessages();
-
-            //++frameIndex;
+            ++frameIndex;
         }
     }
 
@@ -493,7 +481,8 @@ namespace ZeroX
                 renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
         }
 
-        usize liveBatchOffset{ renderBatchOffset };
+        usize liveBatchOffset   { renderBatchOffset };
+        usize frameIndex        { 0 };
 
         renderer::configureFrameBuffer();
 
@@ -510,8 +499,7 @@ namespace ZeroX
                     {
                         const std::byte* commandData = command.paramData.data();
 
-                        std::string relativePath(reinterpret_cast<const char*>(commandData));
-
+                        const std::string relativePath(reinterpret_cast<const char*>(commandData));
                         const usize textureIndex            = *reinterpret_cast<const char*>(commandData + relativePath.size() + 1);
                         const ZeroXBridge::Texture* texture = reinterpret_cast<const ZeroXBridge::Texture*>(commandData + relativePath.size() + 1 + sizeof(usize));
 
@@ -546,8 +534,8 @@ namespace ZeroX
                     {
                         const std::byte* commandData = command.paramData.data();
 
-                        auto entityType     = *reinterpret_cast<const EntitySectionType*>(commandData);
-                        auto entityCount    = *reinterpret_cast<const usize*>(commandData + sizeof(EntitySectionType));
+                        const auto entityType     = *reinterpret_cast<const EntitySectionType*>(commandData);
+                        const auto entityCount    = *reinterpret_cast<const usize*>(commandData + sizeof(EntitySectionType));
 
                         u32 program                             { 0 };
                         u32 vertexArray                         { 0 };
@@ -611,6 +599,25 @@ namespace ZeroX
 
                         break;
                     }
+                    case CommandType::UPDATE_RENDER_ENTITY_2D:
+                    {
+                        const std::byte* commandData = command.paramData.data();
+
+                        const auto batchIndex   = *reinterpret_cast<const usize*>(commandData);
+                        const auto entityIndex  = *reinterpret_cast<const usize*>(commandData + sizeof(usize));
+                        const auto* entity      = reinterpret_cast<const RenderEntity2D*>(commandData + 2 * sizeof(usize));
+
+                        const auto batch = renderer::getBatchView2D(&renderAllocator, { .index = batchIndex, .offset = renderBatchOffset });
+
+                        const auto& entities = batch.entities;
+
+                        if (entityIndex < entities.size())
+                        {
+                            entities.data()[entityIndex] = *entity;
+                        }
+
+                        break;
+                    }
                     case CommandType::SHUTDOWN_RENDERER:
                         // TODO(Karim)
                         m_runRenderer.store(false, std::memory_order_relaxed);
@@ -647,6 +654,10 @@ namespace ZeroX
 #else
             window->swapBuffers();
 #endif
+            m_renderFrameIndex.store(frameIndex, std::memory_order_release);
+            m_renderFrameIndex.notify_one();
+
+            ++frameIndex;
         }
 
         // TODO(Karim): Clear render batch memory ( getliveSize - renderBatchOffset )
