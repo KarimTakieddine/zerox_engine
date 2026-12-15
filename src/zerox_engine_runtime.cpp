@@ -561,7 +561,8 @@ namespace ZeroX
                 renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
         }
 
-        usize liveBatchCount{ 0 };
+        usize liveBatchCount    { 0 };
+        usize liveBatchOffset   { renderBatchOffset };
 
         while (m_runRenderer.load(std::memory_order_acquire))
         {
