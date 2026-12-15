@@ -553,8 +553,15 @@ namespace ZeroX
                         break;
                     }
                     case CommandType::ALLOCATE_RENDER_BATCH:
+                    {
+                        const std::byte* commandData = command.paramData.data();
+
+                        auto entityType     = *reinterpret_cast<const EntitySectionType*>(commandData);
+                        auto entityCount    = *reinterpret_cast<const usize*>(commandData + sizeof(EntitySectionType));
+
                         // TODO(Karim)
                         break;
+                    }
                     case CommandType::SHUTDOWN_RENDERER:
                         // TODO(Karim)
                         m_runRenderer.store(false, std::memory_order_relaxed);
