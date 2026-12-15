@@ -34,7 +34,6 @@ list(APPEND SOURCES
     ${SRC_DIR}/config/zerox_config_parser.cpp
     ${SRC_DIR}/zerox_command_pool.cpp
     ${SRC_DIR}/zerox_engine_context.cpp
-    ${SRC_DIR}/zerox_memory_map.cpp
     ${SRC_DIR}/zerox_shader_loader.cpp
     ${SRC_DIR}/zerox_texture_loader.cpp
     ${MINIAUDIO_DIR}/miniaudio.c
