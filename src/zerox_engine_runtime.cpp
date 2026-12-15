@@ -155,9 +155,7 @@ namespace ZeroX
             LOG_INFO << "Successfully intialized game library. Monitoring file updates";
         }
 
-        uint64_t entitySectionOffset = gameLibrary->getFunctions().loadLevel(&gameContext, &gameAllocator, 0);
-
-        if (entitySectionOffset == 0)
+        if (!gameLibrary->getFunctions().loadLevel(&gameContext, &gameAllocator, 0))
         {
             LOG_WARN << "Failed to load level at index 0";
         }
@@ -196,7 +194,7 @@ namespace ZeroX
         {
             window->processEvents();
 
-
+            globalEngineLogger->processMessages();
 
             //window->processEvents();
 
