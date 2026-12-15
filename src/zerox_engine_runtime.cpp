@@ -486,6 +486,8 @@ namespace ZeroX
 
         renderer::configureFrameBuffer();
 
+        std::chrono::time_point startTime = std::chrono::steady_clock::now();
+
         while (m_runRenderer.load(std::memory_order_acquire))
         {
             CommandBuffer commandBuffer;
@@ -654,6 +656,13 @@ namespace ZeroX
 #else
             window->swapBuffers();
 #endif
+            const std::chrono::time_point endTime = std::chrono::steady_clock::now();
+            const int64_t microseconds            = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count();
+            
+            m_frameDeltaTime.store(static_cast<f64>(microseconds) * 0.000001, std::memory_order_release);
+
+            startTime = endTime;
+
             m_renderFrameIndex.store(frameIndex, std::memory_order_release);
             m_renderFrameIndex.notify_one();
 
