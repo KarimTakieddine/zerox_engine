@@ -397,7 +397,7 @@ namespace ZeroX
 #endif
 
         renderer::Allocator renderAllocator;
-        renderAllocator.allocate(4096);
+        renderAllocator.allocate(8192);
 
         renderer::allocateApiMemory(&renderAllocator, 5, 2, 2);
         usize graphicsMemoryOffset{ 0 };
@@ -422,10 +422,10 @@ namespace ZeroX
                 { .path = "./shaders/unlit_color/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
                 { .path = "./shaders/background/vertex.slh", .type = renderer::ShaderType::VERTEX },
                 { .path = "./shaders/background/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
-                { .path = "./shaders/sprite/vertex.slh", .type = renderer::ShaderType::VERTEX },
-                { .path = "./shaders/sprite/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
                 { .path = "./shaders/tiled_sprite/vertex.slh", .type = renderer::ShaderType::VERTEX },
                 { .path = "./shaders/tiled_sprite/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
+                { .path = "./shaders/sprite/vertex.slh", .type = renderer::ShaderType::VERTEX },
+                { .path = "./shaders/sprite/fragment.slh", .type = renderer::ShaderType::FRAGMENT },
                 { .path = "./shaders/collider/vertex.slh", .type = renderer::ShaderType::VERTEX },
                 { .path = "./shaders/collider/fragment.slh", .type = renderer::ShaderType::FRAGMENT }
             }
@@ -502,8 +502,7 @@ namespace ZeroX
                 renderer::getEntityBindings(&renderAllocator, { .index = i, .offset = entityBindingsOffset }));
         }
 
-        usize liveBatchCount    { 0 };
-        usize liveBatchOffset   { renderBatchOffset };
+        usize liveBatchOffset{ renderBatchOffset };
 
         renderer::configureFrameBuffer();
 
@@ -559,12 +558,73 @@ namespace ZeroX
                         auto entityType     = *reinterpret_cast<const EntitySectionType*>(commandData);
                         auto entityCount    = *reinterpret_cast<const usize*>(commandData + sizeof(EntitySectionType));
 
-                        // TODO(Karim)
+                        u32 program                             { 0 };
+                        u32 vertexArray                         { 0 };
+                        usize elementCount                      { 0 };
+                        renderer::DrawMode drawMode             { renderer::DrawMode::TRIANGLES };
+                        const renderer::EntityBindings* bindings{ nullptr };
+                        const renderer::MeshBuffers* buffers    { nullptr };
+
+                        switch (entityType)
+                        {
+                        case EntitySectionType::BACKGROUND:
+                            bindings        = renderer::getEntityBindings(&renderAllocator, { .index = 0, .offset = entityBindingsOffset });
+                            buffers         = quadMeshLive.buffers;
+                            program         = programs[1];
+                            vertexArray     = liveApiMemory.vertexArrays.data()[0];
+                            elementCount    = 6;
+                            break;
+                        case EntitySectionType::TILED_SPRITE:
+                            bindings        = renderer::getEntityBindings(&renderAllocator, { .index = 1, .offset = entityBindingsOffset });
+                            buffers         = quadMeshLive.buffers;
+                            program         = programs[2];
+                            vertexArray     = liveApiMemory.vertexArrays.data()[0];
+                            elementCount    = 6;
+                            break;
+                        case EntitySectionType::SPRITE:
+                            bindings        = renderer::getEntityBindings(&renderAllocator, { .index = 2, .offset = entityBindingsOffset });
+                            buffers         = quadMeshLive.buffers;
+                            program         = programs[3];
+                            vertexArray     = liveApiMemory.vertexArrays.data()[0];
+                            elementCount    = 6;
+                            break;
+                        case EntitySectionType::COLLIDER:
+                            bindings        = renderer::getEntityBindings(&renderAllocator, { .index = 3, .offset = entityBindingsOffset });
+                            buffers         = colliderMeshLive.buffers;
+                            program         = programs[4];
+                            vertexArray     = liveApiMemory.vertexArrays.data()[1];
+                            elementCount    = 8;
+                            drawMode        = renderer::DrawMode::LINES;
+                            break;
+                        default:
+                            break;
+                        }
+
+                        const usize currentBatchOffset{ liveBatchOffset };
+                        liveBatchOffset += renderer::allocateBatch2D(
+                            &renderAllocator,
+                            {
+                                .bindings       = bindings,
+                                .elementCount   = elementCount,
+                                .drawMode       = drawMode,
+                                .program        = program,
+                                .vertexArray    = vertexArray
+                            },
+                            entityCount
+                        );
+
+                        if (liveBatchOffset > currentBatchOffset)
+                        {
+                            renderer::setVertexLayout(bindings, buffers, program, vertexArray);
+                        }
+
                         break;
                     }
                     case CommandType::SHUTDOWN_RENDERER:
                         // TODO(Karim)
                         m_runRenderer.store(false, std::memory_order_relaxed);
+                        break;
+                    default:
                         break;
                     }
 
