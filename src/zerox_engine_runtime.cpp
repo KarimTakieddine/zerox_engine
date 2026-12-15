@@ -565,6 +565,12 @@ namespace ZeroX
 
                         break;
                     }
+                    case CommandType::UPLOAD_TEXTURE_ARRAY:
+                    {
+                        const std::byte* commandData = command.paramData.data();
+
+                        break;
+                    }
                     case CommandType::ALLOCATE_RENDER_BATCH:
                     {
                         const std::byte* commandData = command.paramData.data();
