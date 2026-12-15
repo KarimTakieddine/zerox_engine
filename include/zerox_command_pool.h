@@ -2,10 +2,12 @@
 
 #include <atomic>
 
-#include "zerox_command_buffer.h"
+#include <zerox_command_buffer.h>
 
 namespace ZeroX
 {
+	using namespace ZeroXBridge;
+
     inline constexpr size_t CACHE_LINE_SIZE{ 1ULL << 6 };
 
 	struct CommandPool

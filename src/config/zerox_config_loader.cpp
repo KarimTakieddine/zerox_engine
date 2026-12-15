@@ -1,17 +1,7 @@
 #include <stdexcept>
 
-#include <shader.h>
-
 #include "config/zerox_config_loader.h"
 #include "config/zerox_config_parser.h"
-
-namespace
-{
-	constexpr const char* TEXTURE_ARRAY_PATHS[2] = {
-		"./textures/test_background_0.png",
-		"./textures/test_background_1.png"
-	};
-}
 
 namespace ZeroX
 {
@@ -20,7 +10,7 @@ namespace ZeroX
 		return std::async(
 			std::launch::async, [node]() -> WindowConfig {
 
-				WindowConfig result = { };
+				WindowConfig result = {};
 				if (node)
 				{
 					result = parseWindowConfig(node);
@@ -38,7 +28,7 @@ namespace ZeroX
 		return std::async(
 			std::launch::async, [node]() -> AudioConfig {
 
-				AudioConfig result = { };
+				AudioConfig result = {};
 				if (node)
 				{
 					result = parseAudioConfig(node);
@@ -56,7 +46,7 @@ namespace ZeroX
 		return std::async(
 			std::launch::async, [node]() -> GameConfig {
 
-				GameConfig result = { };
+				GameConfig result = {};
 				if (node)
 				{
 					result = parseGameConfig(node);
@@ -65,80 +55,6 @@ namespace ZeroX
 				}
 
 				return result;
-			}
-		);
-	}
-
-	std::future<std::pair<GraphicsConfig, MemoryMap>> loadGraphicsConfig()
-	{
-		return std::async(
-			std::launch::async, []() -> std::pair<GraphicsConfig, MemoryMap> {
-
-				GraphicsConfig config;
-
-				config.setMeshCount(1);
-
-				MeshConfig quadMesh = {
-					.vertices = {
-						{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
-						{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
-						{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
-						{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
-					},
-					.triangles = { 0, 2, 1, 0, 3, 2 }
-				};
-
-				MeshConfig colliderMesh = {
-					.vertices = {
-						{ { -0.5f, -0.5f, 0.0f }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f } },
-						{ { -0.5f, 0.5f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f } },
-						{ { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f } },
-						{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f } },
-					},
-					.triangles = { 0, 1, 1, 2, 2, 3, 3, 0 }
-				};
-
-				config.addMesh(quadMesh);
-				config.addMesh(colliderMesh);
-
-				config.setVertexArrayCount(2);
-
-				config.setCameraEye({
-					.position	= glm::vec3{ 0.0f, 0.0f, 10.0f },
-					.target		= glm::vec3{ 0.0f, 0.0f, 0.0f },
-					.up			= glm::vec3{ 0.0f, 1.0f, 0.0f }
-				});
-
-				config.setCameraFrustum({
-					.fov        = 80.0f,
-					.aspect     = 1920.0f / 1080.0f,
-					.nearPlane  = 1.0f,
-					.farPlane   = 100.0f
-				});
-
-				config.setCameraUniformNames({
-					"c_projection",
-					"c_localToWorld",
-					"c_localRotation",
-					"c_view"
-				});
-
-				config.setCameraUniformBuffer("CameraMatrices");
-
-				MemoryMap memoryMap;
-
-				memoryMap.mapMesh(0, MeshType::QUAD);
-				memoryMap.mapMesh(1, MeshType::COLLIDER);
-
-				memoryMap.mapVertexArray(0, VertexArrayType::TEXTURED_QUAD);
-				memoryMap.mapVertexArray(1, VertexArrayType::COLLIDER);
-
-				memoryMap.mapShaderProgram(1, ShaderProgramType::BACKGROUND);
-				memoryMap.mapShaderProgram(2, ShaderProgramType::SPRITE);
-				memoryMap.mapShaderProgram(3, ShaderProgramType::TILED_SPRITE);
-				memoryMap.mapShaderProgram(4, ShaderProgramType::COLLIDER);
-
-				return std::make_pair(config, memoryMap);
 			}
 		);
 	}

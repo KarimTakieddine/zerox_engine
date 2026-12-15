@@ -28,7 +28,7 @@ namespace ZeroX
     public:
         typedef void(ZEROX_CDECL* SetEngineFunctionsProc)(const ZeroXBridge::EngineFunctions*);
         typedef ZeroXBridge::GameContext(ZEROX_CDECL* GameInitFunc)(GameAllocator*, const ZeroXBridge::EngineFunctions*);
-        typedef uint64_t(ZEROX_CDECL* GameLoadLevelFunc)(const ZeroXBridge::GameContext*, GameAllocator*, size_t);
+        typedef bool(ZEROX_CDECL* GameLoadLevelFunc)(const ZeroXBridge::GameContext*, GameAllocator*, size_t);
         typedef bool(ZEROX_CDECL* GameUpdateFunc)(GameAllocator*, double);
 
         SetEngineFunctionsProc setEngineFunctions   { nullptr };

@@ -19,7 +19,7 @@ namespace ZeroX
         m_wglSharedTexture  = wglDXRegisterObjectNV(
             m_wglDXDeviceHandle,
             clientSurface,
-            buffer.textureHandle,
+            buffer.texture,
             GL_TEXTURE_2D,
             WGL_ACCESS_WRITE_DISCARD_NV
         );
