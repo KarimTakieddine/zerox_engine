@@ -196,64 +196,68 @@ namespace ZeroX
         {
             window->processEvents();
 
-            updateInput(gameContext.input);
 
-            const uint64_t changeCounter = gameLibraryWatcher->getChangeCounter();
-            if (changeCounter != libraryChangeCounter)
-            {
-                const platform::FileWriteEvent& fileWriteEvent = gameLibraryWatcher->getFileWriteEvent();
 
-                if (!::reloadGameLibrary(gameLibrary, fileWriteEvent.parentDirectory.c_str(), fileWriteEvent.targetFilename.c_str(), changeCounter))
-                {
-                    LOG_WARN << "Failed to reload game library. Change count is: " << changeCounter;
-                }
-                else
-                {
-                    LOG_INFO << "Successfully re-loaded game library. Change count is: " << changeCounter;
+            //window->processEvents();
 
-                    gameLibrary->getFunctions().setEngineFunctions(&engineFunctions);
-                }
+            //updateInput(gameContext.input);
 
-                libraryChangeCounter = changeCounter;
-            }
+            //const uint64_t changeCounter = gameLibraryWatcher->getChangeCounter();
+            //if (changeCounter != libraryChangeCounter)
+            //{
+            //    const platform::FileWriteEvent& fileWriteEvent = gameLibraryWatcher->getFileWriteEvent();
 
-            if (!gameLibrary->isLoaded() || !gameLibrary->isValid())
-            {
-                globalEngineLogger->processMessages();
-                continue;
-            }
+            //    if (!::reloadGameLibrary(gameLibrary, fileWriteEvent.parentDirectory.c_str(), fileWriteEvent.targetFilename.c_str(), changeCounter))
+            //    {
+            //        LOG_WARN << "Failed to reload game library. Change count is: " << changeCounter;
+            //    }
+            //    else
+            //    {
+            //        LOG_INFO << "Successfully re-loaded game library. Change count is: " << changeCounter;
 
-            const uint64_t renderFrameIndex = m_renderFrameIndex.load(std::memory_order_acquire);
+            //        gameLibrary->getFunctions().setEngineFunctions(&engineFunctions);
+            //    }
 
-            const uint64_t maxQueuedFrames = 4; // TODO(Karim): Find a way to configure this
-            if (frameIndex >= maxQueuedFrames)
-            {
-                int64_t difference = frameIndex - renderFrameIndex;
+            //    libraryChangeCounter = changeCounter;
+            //}
 
-                if (difference >= maxQueuedFrames)
-                {
-                    m_renderFrameIndex.wait(renderFrameIndex);
-                }
-            }
+            //if (!gameLibrary->isLoaded() || !gameLibrary->isValid())
+            //{
+            //    globalEngineLogger->processMessages();
+            //    continue;
+            //}
 
-            const double frameDeltaTime = m_frameDeltaTime.load(std::memory_order_acquire);
-            /*
-                const double alpha      = 2.0 / 61;
-                time.smoothDeltaTime    = ( frameDeltaTime * alpha ) + ( time.smoothDeltaTime * (1.0 - alpha) );
-            */
-            gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
+            //const uint64_t renderFrameIndex = m_renderFrameIndex.load(std::memory_order_acquire);
 
-            /*CommandBufferBuilder bufferBuilder;
-            bufferBuilder.processRenderDescriptors(&gameAllocator, entitySectionOffset, graphicsMemoryMap);
+            //const uint64_t maxQueuedFrames = 4; // TODO(Karim): Find a way to configure this
+            //if (frameIndex >= maxQueuedFrames)
+            //{
+            //    int64_t difference = frameIndex - renderFrameIndex;
 
-            while (!m_renderCommandPool->push(bufferBuilder.getBuffer()))
-            {
+            //    if (difference >= maxQueuedFrames)
+            //    {
+            //        m_renderFrameIndex.wait(renderFrameIndex);
+            //    }
+            //}
 
-            }*/
+            //const double frameDeltaTime = m_frameDeltaTime.load(std::memory_order_acquire);
+            ///*
+            //    const double alpha      = 2.0 / 61;
+            //    time.smoothDeltaTime    = ( frameDeltaTime * alpha ) + ( time.smoothDeltaTime * (1.0 - alpha) );
+            //*/
+            //gameLibrary->getFunctions().updateGame(&gameAllocator, frameDeltaTime);
 
-            globalEngineLogger->processMessages();
+            ///*CommandBufferBuilder bufferBuilder;
+            //bufferBuilder.processRenderDescriptors(&gameAllocator, entitySectionOffset, graphicsMemoryMap);
 
-            ++frameIndex;
+            //while (!m_renderCommandPool->push(bufferBuilder.getBuffer()))
+            //{
+
+            //}*/
+
+            //globalEngineLogger->processMessages();
+
+            //++frameIndex;
         }
     }
 
@@ -345,6 +349,54 @@ namespace ZeroX
             << "Loaded OpenGL version: "
             << GLAD_VERSION_MAJOR(openGLVersion) << "."
             << GLAD_VERSION_MINOR(openGLVersion);
+
+#ifdef _WIN32
+        glfwSwapInterval(0);
+
+        IWindow::Size windowSize = window->getSize();
+
+        const auto* glfwWindow = dynamic_cast<const GLFWWindow*>(window);
+
+        HWND nativeWindowHandle = glfwWindow->getNativeWin32Handle();
+
+        std::unique_ptr<D3D11Device> d3d11Device = std::make_unique<D3D11Device>(
+            nativeWindowHandle,
+            static_cast<UINT>(windowSize.width),
+            static_cast<UINT>(windowSize.height));
+
+        HDC hdc = GetDC(nativeWindowHandle);
+        if (!gladLoadWGL(hdc, glfwGetProcAddress))
+        {
+            LOG_ERROR << "Failed to initialize GLAD WGL logic";
+            return;
+        }
+
+        renderer::RenderBuffer renderBuffer;
+        renderer::initializeRenderBuffer(&renderBuffer);
+
+        ZeroXBridge::Texture renderTexture = {
+            .width      = static_cast<u32>(windowSize.width),
+            .height     = static_cast<u32>(windowSize.height),
+            .format     = ZeroXBridge::TextureFormat::RGBA,
+            .wrapModeS  = ZeroXBridge::TextureWrapMode::CLAMP_TO_EDGE,
+            .wrapModeT  = ZeroXBridge::TextureWrapMode::CLAMP_TO_EDGE,
+            .minFilter  = ZeroXBridge::TextureFilter::LINEAR,
+            .magFilter  = ZeroXBridge::TextureFilter::LINEAR
+        };
+
+        renderer::setTextureParameters(
+            static_cast<u32>(GL_TEXTURE_2D),
+            renderBuffer.texture,
+            renderTexture.wrapModeS,
+            renderTexture.wrapModeT,
+            renderTexture.minFilter,
+            renderTexture.magFilter,
+            true);
+
+        WGLInterop interopLayer(renderBuffer, d3d11Device->getDevice().Get(), d3d11Device->getClientSurface().Get());
+
+        renderer::bindRenderBuffer(&renderBuffer);
+#endif
 
         renderer::Allocator renderAllocator;
         renderAllocator.allocate(4096);
@@ -455,6 +507,8 @@ namespace ZeroX
         usize liveBatchCount    { 0 };
         usize liveBatchOffset   { renderBatchOffset };
 
+        renderer::configureFrameBuffer();
+
         while (m_runRenderer.load(std::memory_order_acquire))
         {
             CommandBuffer commandBuffer;
@@ -466,7 +520,7 @@ namespace ZeroX
                     {
                     case CommandType::UPLOAD_TEXTURE:
                     {
-                        const std::byte* commandData = command.paramData.data();
+                        /*const std::byte* commandData = command.paramData.data();
 
                         std::string relativePath(reinterpret_cast<const char*>(commandData));
 
@@ -496,7 +550,7 @@ namespace ZeroX
                             {
 
                             }
-                        }
+                        }*/
 
                         break;
                     }
@@ -516,14 +570,27 @@ namespace ZeroX
                 }
             }
 
-            if (!m_runRenderer.load(std::memory_order_relaxed))
-            {
-                break;
-            }
-
+#ifdef _WIN32
+            wglDXLockObjectsNV(interopLayer.getWGLDXDevice(), 1, &interopLayer.getWGLSharedTexture());
+            glBindFramebuffer(GL_FRAMEBUFFER, renderBuffer.frameBuffer);
+#endif
             renderer::clearFrameBuffer();
             renderer::uploadCameraUniforms(toConst(uniformBuffer), camera, uniformBufferId);
             renderer::renderBatches(&renderAllocator, renderBatchOffset, entityBindingsOffset);
+
+#ifdef _WIN32
+            // TODO(Karim): Explicit glFlush() call here?
+
+            windowSize = window->getSize();
+
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            wglDXUnlockObjectsNV(interopLayer.getWGLDXDevice(), 1, &interopLayer.getWGLSharedTexture());
+
+            d3d11Device->copySurfaceToBackBuffer(static_cast<UINT>(windowSize.width), static_cast<UINT>(windowSize.height));
+            d3d11Device->getSwapChain()->Present(1, 0);
+#else
+            window->swapBuffers();
+#endif
         }
 
         // TODO(Karim): Clear render batch memory ( getliveSize - renderBatchOffset )
@@ -548,6 +615,13 @@ namespace ZeroX
         renderer::freeApiMemory(liveApiMemory);
 
         // TODO(Karim): Clear Api memory ( should be 0 live bytes post-clear )
+
+
+#ifdef _WIN32
+        renderer::freeRenderBuffer(&renderBuffer);
+
+        ReleaseDC(nativeWindowHandle, hdc);
+#endif
 
 /*
 #ifdef _WIN32
