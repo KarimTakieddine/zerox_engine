@@ -139,8 +139,7 @@ namespace ZeroX
             .handle                 = this,
             .getFileSize            = &platform::getFileSize,
             .readFile               = &platform::readFile,
-            .uploadTextures         = [](EngineHandle handle, const char* const* paths, const ZeroXBridge::Texture* textures, size_t count) -> void { reinterpret_cast<EngineRuntime*>(handle)->uploadTextures(paths, textures, count); },
-            .uploadTextureArray     = [](EngineHandle handle, const char* const* files, size_t count, const ZeroXBridge::Texture* texture, size_t index) -> void { reinterpret_cast<EngineRuntime*>(handle)->uploadTextureArray(files, count, texture, index); },
+            .submitRenderCommands   = [](EngineHandle handle, const ZeroXBridge::Command* commands, usize count) -> bool { return reinterpret_cast<EngineRuntime*>(handle)->submitRenderCommands(commands, count); },
             .allocateAudio          = [](EngineHandle handle, const char* path, const ZeroXBridge::AudioSound* sound) -> void { reinterpret_cast<EngineRuntime*>(handle)->allocateAudioFile({ .path = path, .sound = *sound }); },
             .playAudio              = [](EngineHandle handle, size_t index) -> void { reinterpret_cast<EngineRuntime*>(handle)->playAudio(index); }
         };
@@ -269,7 +268,7 @@ namespace ZeroX
 
     void EngineRuntime::stopPlayingAudio()
     {
-        while (!m_audioCommandPool->push({ { EngineCommand{ .type = CommandType::SHUTDOWN_AUDIO } } }));
+        while (!m_audioCommandPool->push({ { Command{ .type = CommandType::SHUTDOWN_AUDIO } } }));
         m_runAudio.store(false, std::memory_order_release);
         m_audioCommandSemaphore.release();
 
@@ -279,9 +278,23 @@ namespace ZeroX
         }
     }
 
+    bool EngineRuntime::submitRenderCommands(const ZeroXBridge::Command* commands, usize count)
+    {
+        if (!commands)
+        {
+            return false;
+        }
+
+        CommandBuffer commandBuffer{ .commands = std::vector<ZeroXBridge::Command>(commands, commands + count) };
+
+        while (!m_renderCommandPool->push(commandBuffer));
+
+        return true;
+    }
+
     void EngineRuntime::allocateAudioFile(const AudioFile& file)
     {
-        EngineCommand allocateAudioCommand{ .type = CommandType::ALLOCATE_AUDIO };
+        Command allocateAudioCommand{ .type = CommandType::ALLOCATE_AUDIO };
 
         std::vector<std::byte>& paramData = allocateAudioCommand.paramData;
 
@@ -304,7 +317,7 @@ namespace ZeroX
 
     void EngineRuntime::playAudio(size_t index)
     {
-        EngineCommand playAudioCommand{ .type = CommandType::PLAY_AUDIO };
+        Command playAudioCommand{ .type = CommandType::PLAY_AUDIO };
 
         std::vector<std::byte>& paramData = playAudioCommand.paramData;
 
@@ -314,129 +327,6 @@ namespace ZeroX
         while (!m_audioCommandPool->push({ { playAudioCommand } }));
 
         m_audioCommandSemaphore.release();
-    }
-
-    void EngineRuntime::uploadTextures(const char* const* paths, const ZeroXBridge::Texture* textures, size_t count)
-    {
-        /*assert(paths && textures);
-        if (!paths || !textures)
-        {
-            return;
-        }
-
-        EngineCommand uploadTexturesCommand{ .type = CommandType::UPLOAD_TEXTURES };
-
-        std::vector<std::byte>& paramData = uploadTexturesCommand.paramData;
-
-        size_t paramsSize{ sizeof(uint64_t) * 2 + count * sizeof(ZeroXBridge::Texture) };
-
-        paramData.resize(paramsSize);
-
-        size_t loadedCount{ 0 };
-
-        for (size_t i = 0; i < count; ++i)
-        {
-            const std::string relativeTexturePath(paths[i]);
-
-            std::filesystem::path absoluteTexturePath(m_context->getGameLibrary()->getWorkingDirectory());
-            absoluteTexturePath /= relativeTexturePath;
-
-            auto image = platform::loadImage(absoluteTexturePath.string().c_str(), false);
-
-            if (!image || image->getWidth() == 0 || image->getHeight() == 0)
-            {
-                continue;
-            }
-
-            const size_t channelCount = ::getChannelCount(image->getFormat());
-
-            if (channelCount == 0 || channelCount != renderer::getChannelCount(textures[i].format))
-            {
-                continue;
-            }
-
-            const size_t offset         = paramsSize;
-            const size_t imageByteSize  = static_cast<size_t>(image->getWidth()) * image->getHeight() * channelCount;
-
-            paramData.resize(paramsSize + imageByteSize);
-
-            std::memcpy(paramData.data() + offset, image->getData(), imageByteSize);
-
-            paramsSize += imageByteSize;
-
-            ++loadedCount;
-        }
-
-        std::memcpy(paramData.data(), &loadedCount, sizeof(uint64_t));
-        std::memcpy(paramData.data() + 2 * sizeof(uint64_t), textures, loadedCount * sizeof(ZeroXBridge::Texture));
-
-        while (!m_renderCommandPool->push({ { uploadTexturesCommand } }));*/
-    }
-
-    void EngineRuntime::uploadTextureArray(const char* const* paths, size_t count, const ZeroXBridge::Texture* texture, size_t index)
-    {
-        /*assert(paths && texture);
-        if (!paths || !texture)
-        {
-            return;
-        }
-
-        EngineCommand uploadTextureArrayCommand{ .type = CommandType::UPLOAD_TEXTURE_ARRAY };
-
-        std::vector<std::byte>& paramData = uploadTextureArrayCommand.paramData;
-
-        size_t paramsSize{ 2 * sizeof(size_t) + sizeof(ZeroXBridge::Texture) };
-
-        paramData.resize(paramsSize);
-
-        std::memcpy(paramData.data(), &index, sizeof(size_t));
-        std::memcpy(paramData.data() + 2 * sizeof(size_t), texture, sizeof(ZeroXBridge::Texture));
-
-        const size_t textureChannelCount = renderer::getChannelCount(texture->format);
-
-        if (textureChannelCount == 0)
-        {
-            return;
-        }
-
-        const uint32_t imageWidth   = texture->width;
-        const uint32_t imageHeight  = texture->height;
-        const size_t imageByteSize  = static_cast<size_t>(imageWidth) * imageHeight * textureChannelCount;
-
-        size_t loadedCount{ 0 };
-        for (size_t i = 0; i < count; ++i)
-        {
-            const std::string relativeTexturePath(paths[i]);
-
-            std::filesystem::path absoluteTexturePath(m_context->getGameLibrary()->getWorkingDirectory());
-            absoluteTexturePath /= relativeTexturePath;
-
-            auto image = platform::loadImage(absoluteTexturePath.string().c_str(), false);
-
-            if (!image)
-            {
-                continue;
-            }
-
-            const size_t channelCount = ::getChannelCount(image->getFormat());
-
-            if (image->getWidth() != imageWidth || image->getHeight() != imageHeight || channelCount != textureChannelCount)
-            {
-                continue;
-            }
-
-            paramData.resize(paramsSize + imageByteSize);
-
-            std::memcpy(paramData.data() + paramsSize, image->getData(), imageByteSize);
-
-            paramsSize += imageByteSize;
-
-            ++loadedCount;
-        }
-
-        std::memcpy(paramData.data() + sizeof(size_t), &loadedCount, sizeof(size_t));
-
-        while (!m_renderCommandPool->push({ { uploadTextureArrayCommand } }));*/
     }
 
     void EngineRuntime::render(IWindow* window, CommandPool* commandPool)

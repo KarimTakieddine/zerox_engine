@@ -2,14 +2,17 @@
 
 #include <bump_allocator.hpp>
 
+#include <zerox_command_buffer.h>
 #include <zerox_entity_section.h>
 
-#include "zerox_command_buffer.h"
 #include "zerox_memory_map.h"
 
 namespace ZeroX
 {
 	using ZeroXBridge::EntitySection;
+	using ZeroXBridge::CommandBuffer;
+	using ZeroXBridge::CommandType;
+	using ZeroXBridge::Command;
 
 	class CommandBufferBuilder
 	{
@@ -24,7 +27,7 @@ namespace ZeroX
 		template<CommandType C, typename Params>
 		void addCommand(const Params& params)
 		{
-			EngineCommand engineCommand{ .type = C };
+			Command engineCommand{ .type = C };
 			engineCommand.paramData.resize(sizeof(Params));
 			std::memcpy(engineCommand.paramData.data(), &params, sizeof(Params));
 			m_buffer.commands.push_back(std::move(engineCommand));
