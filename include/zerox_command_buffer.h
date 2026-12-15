@@ -18,7 +18,8 @@ namespace ZeroX
 		SHUTDOWN_AUDIO			= 8,
 		UPLOAD_TEXTURES			= 9,
 		UPLOAD_TEXTURE_ARRAY	= 10,
-		LAST					= UPLOAD_TEXTURE_ARRAY
+		SHUTDOWN_RENDERER		= 11,
+		LAST					= SHUTDOWN_RENDERER
 	};
 
 	struct EngineCommand

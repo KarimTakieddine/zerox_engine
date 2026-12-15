@@ -563,6 +563,44 @@ namespace ZeroX
 
         usize liveBatchCount{ 0 };
 
+        while (m_runRenderer.load(std::memory_order_acquire))
+        {
+            CommandBuffer commandBuffer;
+            if (m_renderCommandPool->pop(commandBuffer))
+            {
+                for (const auto& command : commandBuffer.commands)
+                {
+                    switch (command.type)
+                    {
+                    case CommandType::ALLOCATE_RENDER_BATCH:
+                        // TODO(Karim)
+                        break;
+                    case CommandType::SHUTDOWN_RENDERER:
+                        // TODO(Karim)
+                        m_runRenderer.store(false, std::memory_order_relaxed);
+                        break;
+                    }
+
+                    if (!m_runRenderer.load(std::memory_order_relaxed))
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (!m_runRenderer.load(std::memory_order_relaxed))
+            {
+                break;
+            }
+
+            renderer::clearFrameBuffer();
+        }
+
+        // TODO(Karim): Clear render batch memory ( getliveSize - renderBatchOffset )
+        // TODO(Karim): Clear entity bindings memory ( getliveSize - entityBindingsOffset )
+        // TODO(Karim): Clear uniform buffer memory (...)
+        // TODO(Karim): Clear cameras memory (...)
+        
         for (u32 program : programs)
         {
             renderer::freeShaderProgram(program);
@@ -573,7 +611,13 @@ namespace ZeroX
             renderer::freeShader(shader);
         }
 
+        // TODO(Karim): Clear shader program memory (...)
+        // TODO(Karim): Clear shaders memory (...)
+        // TODO(Karim): Clear Mesh memory (...)
+
         renderer::freeApiMemory(liveApiMemory);
+
+        // TODO(Karim): Clear Api memory ( should be 0 live bytes post-clear )
 
 /*
 #ifdef _WIN32
