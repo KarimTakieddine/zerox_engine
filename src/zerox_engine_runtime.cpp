@@ -567,7 +567,64 @@ namespace ZeroX
                     }
                     case CommandType::UPLOAD_TEXTURE_ARRAY:
                     {
+                        const std::vector<std::byte>& paramData = command.paramData;
+
                         const std::byte* commandData = command.paramData.data();
+
+                        const auto textureIndex = *reinterpret_cast<const usize*>(commandData);
+                        const auto textureCount = *reinterpret_cast<const usize*>(commandData + sizeof(usize));
+                        const auto textureData  = *reinterpret_cast<const ZeroXBridge::Texture*>(commandData + 2 * sizeof(usize));
+
+                        std::vector<std::string> textureFiles;
+                        textureFiles.reserve(textureCount);
+                        usize pathOffset{ 2 * sizeof(usize) + sizeof(Texture) };
+
+                        while (pathOffset < paramData.size())
+                        {
+                            const std::string path(reinterpret_cast<const char*>(commandData + pathOffset));
+
+                            textureFiles.push_back(path);
+
+                            pathOffset += path.size() + 1;
+                        }
+
+                        std::vector<std::future<std::unique_ptr<platform::Image>>> images;
+                        for (const auto& textureFile : textureFiles)
+                        {
+                            images.push_back(loadTexture(textureFile, m_context->getGameLibrary()->getWorkingDirectory(), textureData));
+                        }
+
+                        const auto& textures = liveApiMemory.textures;
+                        if (textureIndex < textures.size())
+                        {
+                            std::vector<std::unique_ptr<platform::Image>> loadedImages;
+                            std::vector<const u8*> imageData;
+                            loadedImages.reserve(images.size());
+                            imageData.reserve(textureCount);
+
+                            try
+                            {
+                                for (auto& f : images)
+                                {
+                                    loadedImages.push_back(f.get());
+                                }
+
+                                for (const auto& i : loadedImages)
+                                {
+                                    imageData.push_back(reinterpret_cast<const u8*>(i->getData()));
+                                }
+
+                                renderer::uploadTextureArray(
+                                    textures.data()[textureIndex],
+                                    textureData,
+                                    imageData.size(),
+                                    imageData.data());
+                            }
+                            catch (const std::exception& e)
+                            {
+
+                            }
+                        }
 
                         break;
                     }
