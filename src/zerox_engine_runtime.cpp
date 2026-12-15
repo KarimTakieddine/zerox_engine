@@ -455,19 +455,10 @@ namespace ZeroX
             renderer::initializeShaderVariables(&renderAllocator, program, &camerasOffset);
         }
 
-        const ZeroX::IWindow::Size size = window->getSize();
-
         renderer::Camera camera = {
-            .projection = glm::perspective(
-                glm::radians(80.0f),
-                static_cast<f32>(size.width) / size.height,
-                1.0f,
-                100.0f),
+            .projection = glm::perspective(glm::radians(80.0f), static_cast<f32>(windowSize.width) / windowSize.height, 1.0f, 100.0f), 
             .transform  = glm::mat4(1.0f),
-            .view       = glm::lookAtRH(
-                glm::vec3{ 0.0f, 0.0f, 10.0f },
-                glm::vec3{ 0.0f, 0.0f, 0.0f },
-                glm::vec3{ 0.0f, 1.0f, 0.0f })
+            .view       = glm::lookAtRH(glm::vec3{ 0.0f, 0.0f, 10.0f }, glm::vec3{ 0.0f, 0.0f, 0.0f }, glm::vec3{ 0.0f, 1.0f, 0.0f })
         };
 
         const usize uniformBufferOffset = camerasOffset + renderer::allocateCameras(&renderAllocator, &camera, 1);
